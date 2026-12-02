@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { cors } from 'hono/cors';
 import { csrf } from 'hono/csrf';
 
 import type { SessionTools } from './auth/middleware';
@@ -21,10 +22,14 @@ export function createApp(deps: {
   return (
     new Hono()
       .get('/healthz', (c) => c.json({ ok: true, version: APP_VERSION }))
+      // The frontend (owenmoogk.com) and API (trips.) are different origins,
+      // and requests carry the session cookie, so the origin must be named.
+      .use(cors({ origin: config.frontendOrigin, credentials: true }))
       // Rejects form posts from other sites (they'd carry the cookie too).
-      .use(csrf({ origin: config.publicOrigin }))
+      .use(csrf({ origin: config.frontendOrigin }))
       .route('/auth', authRoutes({ db, sessions, tools }))
       .route('/api', resortRoutes({ db, tools }))
+      .notFound((c) => c.json({ error: 'Not found' }, 404))
       .onError(errorHandler)
   );
 }

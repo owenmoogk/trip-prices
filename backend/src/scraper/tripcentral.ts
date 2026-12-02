@@ -33,10 +33,10 @@ const MONTHS = [
   'Dec',
 ];
 
-export type GridPrice = { tripStart: string; tripEnd: string; price: number };
+type GridPrice = { tripStart: string; tripEnd: string; price: number };
 export type GridResort = { name: string; prices: GridPrice[] };
 
-export type GridResult =
+type GridResult =
   | { status: 'blocked' }
   | { status: 'unexpected'; message: string }
   | { status: 'ok'; resorts: GridResort[] };
@@ -78,7 +78,7 @@ function headerDate(text: string, searchMonth: string) {
  * Resort names as the old scraper stored them: no "(4+)" rating, and no
  * apostrophes ("Sian Ka'an" → "Sian Kaan"), so new prices join existing resorts.
  */
-export function resortName(text: string) {
+function resortName(text: string) {
   return text
     .replace(/'/g, '')
     .replace(/\([^)]*\)/g, '')

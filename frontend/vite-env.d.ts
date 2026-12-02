@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 
 interface ImportMetaEnv {
-  /** Backend origin. Default: same origin (Vite proxy in dev, the backend in prod). */
+  /** Backend origin. Default: same origin in dev (Vite proxy), trips.owenmoogk.com in prod. */
   readonly VITE_API_URL?: string;
 }
 

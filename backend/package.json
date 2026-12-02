@@ -14,7 +14,6 @@
     "start": "node --enable-source-maps dist/server.js",
     "scrape": "tsx src/scrape.ts",
     "db:generate": "drizzle-kit generate",
-    "import-django": "tsx scripts/import-django.ts",
     "usage": "tsx scripts/usage.ts",
     "typecheck": "tsc --noEmit"
   },
@@ -24,6 +23,7 @@
     "@trip/shared": "*",
     "better-sqlite3": "^12.11.1",
     "cheerio": "^1.1.2",
+    "croner": "^11.0.1",
     "dotenv": "^17.2.0",
     "drizzle-orm": "^0.45.4",
     "hono": "^4.13.20",

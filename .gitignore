@@ -2,16 +2,19 @@ node_modules/
 dist/
 *.log
 .DS_Store
-__pycache__/
-*.pyc
 
 .env
 .env.*
 !.env.example
 
-# the database (the only copy of the price history: back it up) and test output
+# local data used by `yarn dev` (DATA_DIR)
 backend/.data/
+
+# the database and its copies (the only copy of the price history: back it up)
 *.sqlite3
 *.sqlite3-shm
 *.sqlite3-wal
-browserbase_test_last.html
+db-backup/
+
+# Vite cache
+.vite/

@@ -1,10 +1,7 @@
 import type { PricePoint } from '@trip/shared';
 
 /** One chart row: a collection day, and a price for each series. */
-export type ChartRow = { dateCollected: string } & Record<
-  string,
-  number | string
->;
+type ChartRow = { dateCollected: string } & Record<string, number | string>;
 
 /** Evenly spread, saturated colors: series `index` of `count`. */
 export function colorWheel(index: number, count: number) {

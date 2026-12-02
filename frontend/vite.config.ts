@@ -26,6 +26,7 @@ export default defineConfig({
       '/api': BACKEND,
     },
   },
+  base: '/trip-prices/',
   resolve: {
     alias: {
       '@components': path.resolve(import.meta.dirname, './src/components'),

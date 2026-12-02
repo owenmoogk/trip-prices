@@ -8,7 +8,7 @@ import './main.css';
 
 createRoot(document.getElementById('app') as HTMLElement).render(
   <StrictMode>
-    <Router>
+    <Router basename={import.meta.env.BASE_URL.replace(/\/$/, '')}>
       <SessionProvider>
         <App />
       </SessionProvider>

@@ -1,0 +1,97 @@
+# Runs on the server from ~/trip-prices. CI sends this file and secrets.env with each
+# deploy (see backend/deploy/deploy.sh); TAG, APP_UID and APP_GID come from ~/trip-prices/.env.
+name: trip-prices
+
+services:
+  backend:
+    image: ghcr.io/owenmoogk/trip-prices:${TAG:?set TAG in .env}
+    restart: unless-stopped
+    init: true
+    # Listens on 127.0.0.1:8790 on the host's network, where cloudflared reaches it.
+    network_mode: host
+    # Run as the owner of ./data so files it writes stay editable on the host.
+    user: "${APP_UID:-1000}:${APP_GID:-1000}"
+    # BROWSERBASE_API_KEY, written by each deploy from the repo's GitHub secrets
+    # (see the deploy-backend job in ci.yml).
+    env_file:
+      - path: ./secrets.env
+        format: raw
+    environment:
+      PORT: "8790"
+      HOST: 127.0.0.1
+      PUBLIC_URL: https://trips.owenmoogk.com
+      FRONTEND_URL: https://owenmoogk.com/trip-prices/
+      # State the server writes: trip-prices.sqlite3 (every price since 2023, users and
+      # favorites; the only live copy) and snapshot/ (backed up by the service below).
+      DATA_DIR: /data
+      # Cron times below, and the day prices are saved under, are in this zone.
+      TZ: America/Toronto
+      # The daily scrape (backend/src/scheduler.ts). Each run is one Browserbase session
+      # (at least one browser-minute, 60 a month on the Free plan); the 7:00 run is
+      # skipped when the 6:00 one succeeded, so it only retries a failed day.
+      SCRAPE_CRON: "0 6,7 * * *"
+      # A consistent copy of the database in snapshot/, before the backup at 03:30 UTC
+      # (22:30 or 23:30 here).
+      SNAPSHOT_CRON: "0 22 * * *"
+    volumes:
+      - ./data:/data
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    # Stay out of the way of anything else on the box (e.g. a game server).
+    cpus: 0.5
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8790/healthz').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+    logging:
+      driver: json-file
+      options: { max-size: 10m, max-file: "3" }
+
+  # Nightly backup of the database snapshot to the NAS: one archive per night in
+  # /mnt/nas/minecraft/server-state/trip-prices/, kept 30 days. To restore, stop the
+  # app and copy snapshot/trip-prices.sqlite3 from an archive to
+  # data/trip-prices.sqlite3 (deleting any trip-prices.sqlite3-wal and -shm there).
+  # To back up somewhere else, change BACKUP_ARCHIVE or add one of the image's other
+  # storage backends: https://offen.github.io/docker-volume-backup/
+  backup:
+    image: offen/docker-volume-backup:v2.50.2
+    restart: unless-stopped
+    user: "${APP_UID:-1000}:${APP_GID:-1000}"
+    # The image skips a missing archive folder without failing, so create it first.
+    entrypoint: ["sh", "-c", "mkdir -p \"$$BACKUP_ARCHIVE\" && exec backup -foreground"]
+    environment:
+      BACKUP_CRON_EXPRESSION: "30 3 * * *"   # UTC
+      BACKUP_FILENAME: trip-prices_%Y-%m-%d_%H-%M-%S.tar.gz
+      # Only the snapshot: the live database file can be mid-write.
+      BACKUP_SOURCES: /backup/data/snapshot
+      BACKUP_ARCHIVE: /nas/server-state/trip-prices
+      BACKUP_RETENTION_DAYS: "30"
+      BACKUP_PRUNING_PREFIX: trip-prices_
+    volumes:
+      - ./data:/backup/data:ro
+      # The NAS share (a systemd automount on the host, see the homelab repo). rslave lets
+      # the container see it mount and unmount after it has started.
+      - type: bind
+        source: /mnt/nas/minecraft
+        target: /nas
+        bind:
+          propagation: rslave
+    network_mode: none
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /var/lock
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    cpus: 0.5
+    mem_limit: 128m
+    logging:
+      driver: json-file
+      options: { max-size: 10m, max-file: "3" }

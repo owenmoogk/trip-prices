@@ -22,7 +22,8 @@ yarn scrape ──▶ Browserbase (cloud Chrome) ──▶ tripcentral.ca vacati
   a day is harmless. Resort names are stored as the old scraper did (no rating, no
   apostrophes) so new prices join the existing history.
 - **Data** is one SQLite file, `backend/.data/trip-prices.sqlite3`: the only copy of the
-  price history since 2023. Back it up.
+  price history since 2023. In production it's `~/trip-prices/data/` on the server,
+  backed up nightly to the NAS.
 - **Accounts** are username and password. Passwords use Django's hash format, so accounts
   from the old Django app keep their passwords.
 
@@ -34,16 +35,17 @@ Yarn workspaces:
 |---|---|
 | `shared/` | `@trip/shared`: API request/response types and schemas |
 | `backend/` | Hono API + Drizzle (SQLite) + the scraper, bundled by tsup into `backend/dist/` |
-| `frontend/` | Vite + React 19 + Recharts; built into `frontend/dist`, served by the backend |
+| `frontend/` | Vite + React 19 + Recharts; built into `frontend/dist`, deployed to GitHub Pages |
 | `legacy-data/` | The CSVs the first prices were imported from (already in the database) |
 | `db-backup/` | Copies of the database (git-ignored) |
+| `Dockerfile`, `backend/deploy/` | The backend image, its compose file and the deploy script |
 
 ## Development
 
 ```sh
 yarn install
 cp backend/.env.example backend/.env    # then add BROWSERBASE_API_KEY for scraping
-yarn dev                                 # backend :8790 + frontend http://localhost:3000
+yarn dev                                 # backend :8790 + frontend http://localhost:3000/trip-prices/
 ```
 
 ```sh
@@ -73,25 +75,82 @@ Each run is one Browserbase session, billed as at least one browser-minute; the 
 has 60 a month, so one run a day fits. The command exits non-zero when a month is blocked
 or fails.
 
-To run it daily on Windows, schedule `yarn scrape` in Task Scheduler with the project
-folder as the working directory.
+On the server the backend scrapes every day on its own (`SCRAPE_CRON`, see Deploy).
 
-## Production
+## Deploy
+
+The frontend is on GitHub Pages at https://owenmoogk.com/trip-prices/. The backend runs on
+austin with Docker, from `~/trip-prices`, reached through the Cloudflare Tunnel at
+https://trips.owenmoogk.com. `backend/deploy/compose.yaml` has two containers:
+
+| Service | What |
+|---|---|
+| `backend` | The image CI builds from `Dockerfile`: the API on `127.0.0.1:8790`, plus its scheduled jobs (`backend/src/scheduler.ts`): the daily scrape (`SCRAPE_CRON`) and a nightly consistent copy of the database to `data/snapshot/` (`SNAPSHOT_CRON`) |
+| `backup` | Archives `data/snapshot/` to the NAS every night, kept 30 days |
+
+Release with `yarn ver:patch` (or `ver:minor`, `ver:major`). The `v*` tag makes CI deploy the
+frontend to Pages, push the image to ghcr.io and run `~/trip-prices/deploy.sh` on the server
+over SSH, which swaps in the new compose file and image and rolls back if `/healthz` doesn't
+answer.
+
+On the server:
 
 ```sh
-yarn build
-yarn workspace @trip/backend start   # serves the API and frontend/dist on http://127.0.0.1:8790
+cd ~/trip-prices
+docker compose ps
+docker compose logs -f backend                       # scrape results
+docker compose exec backend node dist/scrape.js      # scrape now
 ```
 
-Set `PUBLIC_URL` in `backend/.env` to the address people open (https turns on secure
-cookies). `better-sqlite3` and `playwright-core` aren't bundled, so `node_modules` must be
-installed where it runs.
+The server, Cloudflare and the repo's GitHub settings need setting up once first (see One-time setup).
+
+## One-time setup
+
+### 1. Server (same box and pattern as the-compiler)
+The backend runs in Docker from `~/trip-prices`:
+```
+~/trip-prices/
+  compose.yaml   installed by each deploy (from backend/deploy/compose.yaml)
+  .env           TAG=vX.Y.Z, APP_UID=, APP_GID= (the user that owns data/)
+  secrets.env    installed by each deploy from GitHub secrets (chmod 600)
+  deploy.sh      copy of backend/deploy/deploy.sh (the deploy key's forced command)
+  data/          trip-prices.sqlite3 (the only live copy) and snapshot/
+```
+```sh
+mkdir -p ~/trip-prices/data && cd ~/trip-prices
+cp <repo>/backend/deploy/deploy.sh . && chmod +x deploy.sh
+printf 'TAG=\nAPP_UID=%s\nAPP_GID=%s\n' "$(id -u)" "$(id -g)" > .env
+```
+Before the first deploy, copy the database in, or the server starts with an empty one. Stop
+`yarn dev` first so the copy is complete (no `-wal` file next to it):
+```sh
+scp backend/.data/trip-prices.sqlite3 USER@SERVER:~/trip-prices/data/
+```
+The deploy user must be in the `docker` group. The container shares the host network and
+listens on `127.0.0.1:8790`. Logs: `docker compose logs -f` in `~/trip-prices`.
+
+Add a **new** deploy key to `~/.ssh/authorized_keys`. A forced command is set per key,
+so it can't share the other apps' keys:
+```
+command="/home/USER/trip-prices/deploy.sh",no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty ssh-ed25519 AAAA... trip-prices-deploy
+```
+
+### 2. Cloudflare
+In the existing tunnel, add a public hostname `trips.owenmoogk.com` → `http://localhost:8790`.
+SSH for deploys reuses the existing SSH hostname and Access service token.
+
+### 3. This repo's settings
+- **Pages:** Source = *GitHub Actions*.
+- **Secrets:** `DEPLOY_SSH_KEY` (the new key's private half), `DEPLOY_KNOWN_HOSTS`,
+  `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET` (the same values as the other apps), and
+  `BROWSERBASE_API_KEY`. GitHub never shows a secret again, so keep your own copy.
+- **Variables:** `DEPLOY_HOST`, `DEPLOY_USER`
 
 ## History
 
-Until December 2026 this was a Django app with a Selenium scraper run from the desktop. The Django
-database was imported with `yarn workspace @trip/backend import-django <db.sqlite3>`, which
-checks every row against the original; the original file is kept in `db-backup/`.
+Until December 2026 this was a Django app with a Selenium scraper run from the desktop. Its
+database was imported by a one-off script that checked every row against the original (in
+git history, `backend/scripts/import-django.ts`); the original file is kept in `db-backup/`.
 
 After the import, the trip weeks saved as 17 Jan – 7 Feb **2023** were relabelled **2024**.
 The old scraper searched January 2024 (`202401`) but hard-coded 2023 dates, and those
