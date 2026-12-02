@@ -1,4 +1,5 @@
 import type { PricePoint } from '@trip/shared';
+import { seasonOf } from '@trip/shared';
 
 /** One chart row: a collection day, and a price for each series. */
 type ChartRow = { dateCollected: string } & Record<string, number | string>;
@@ -62,6 +63,16 @@ export function chartRows(series: { key: string; prices: PricePoint[] }[]) {
 /** Seasons that have prices, newest first. */
 export function seasonsIn(seasons: number[]) {
   return [...new Set(seasons)].sort((a, b) => b - a);
+}
+
+/**
+ * The season to show first: the one we're in now, if it has prices (a scrape
+ * reaches a few weeks into the next season, which would otherwise win as the
+ * newest), else the newest.
+ */
+export function defaultSeason(seasons: number[]) {
+  const current = seasonOf(new Date().toISOString().slice(0, 10));
+  return seasons.includes(current) ? current : seasons.at(0);
 }
 
 /** Y-axis range: every price, with $100 of padding. */

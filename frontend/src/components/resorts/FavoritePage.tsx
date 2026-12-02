@@ -13,7 +13,13 @@ import {
 
 import { getFavoritePrices } from '@api/resorts';
 
-import { chartRows, colorWheel, priceDomain, seasonsIn } from './priceChart';
+import {
+  chartRows,
+  colorWheel,
+  defaultSeason,
+  priceDomain,
+  seasonsIn,
+} from './priceChart';
 import SeasonPicker from './SeasonPicker';
 
 /** Price history of the user's favorite resorts, averaged over trip weeks. */
@@ -36,8 +42,7 @@ export default function FavoritePage() {
   const seasons = seasonsIn(
     allResorts.flatMap((r) => r.prices.map((p) => p.season))
   );
-  // The newest season, until another is picked.
-  const season = chosenSeason ?? seasons.at(0);
+  const season = chosenSeason ?? defaultSeason(seasons);
   const resorts = allResorts.map((resort) => ({
     ...resort,
     prices: resort.prices.filter((p) => p.season === season),

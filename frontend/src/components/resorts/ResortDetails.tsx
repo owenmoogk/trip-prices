@@ -14,16 +14,41 @@ import {
 
 import { getResort, getResortPrices } from '@api/resorts';
 
-import { chartRows, colorWheel, priceDomain, seasonsIn } from './priceChart';
+import {
+  chartRows,
+  colorWheel,
+  defaultSeason,
+  priceDomain,
+  seasonsIn,
+} from './priceChart';
 import SeasonPicker from './SeasonPicker';
+import WeekPicker from './WeekPicker';
 
-const tripLabel = (trip: TripPrices) => `${trip.startDate} - ${trip.endDate}`;
+const tripKey = (trip: TripPrices) => `${trip.startDate} - ${trip.endDate}`;
+
+const dayFormat = new Intl.DateTimeFormat('en-CA', {
+  month: 'short',
+  day: 'numeric',
+  timeZone: 'UTC',
+});
+const day = (date: string) => dayFormat.format(new Date(date));
+/** "Dec 2 – Dec 9, 2026". */
+const tripLabel = (trip: TripPrices) =>
+  `${day(trip.startDate)} – ${day(trip.endDate)}, ${trip.endDate.slice(0, 4)}`;
+
+/** Weeks shown until others are picked: the next few that haven't departed. */
+const UPCOMING_WEEKS = 4;
 
 export default function ResortDetails() {
   const { id = '' } = useParams();
   const [resort, setResort] = useState<Resort>();
   const [allTrips, setTrips] = useState<TripPrices[]>();
   const [chosenSeason, setSeason] = useState<number>();
+  // Picked weeks belong to a season, so picking another season starts over.
+  const [chosenWeeks, setWeeks] = useState<{
+    season: number;
+    keys: string[];
+  }>();
 
   useEffect(() => {
     let cancelled = false;
@@ -41,11 +66,22 @@ export default function ResortDetails() {
   const seasons = seasonsIn(
     allTrips?.map((trip) => seasonOf(trip.startDate)) ?? []
   );
-  // The newest season, until another is picked.
-  const season = chosenSeason ?? seasons.at(0);
-  const trips = allTrips?.filter((trip) => seasonOf(trip.startDate) === season);
-  const labels = trips?.map(tripLabel) ?? [];
-  const rows = trips?.length
+  const season = chosenSeason ?? defaultSeason(seasons);
+  const seasonTrips =
+    allTrips?.filter((trip) => seasonOf(trip.startDate) === season) ?? [];
+  const today = new Date().toISOString().slice(0, 10);
+  const departing = seasonTrips.filter((trip) => trip.startDate >= today);
+  // A past season has no upcoming weeks: show its last few instead.
+  const upcoming = (
+    departing.length
+      ? departing.slice(0, UPCOMING_WEEKS)
+      : seasonTrips.slice(-UPCOMING_WEEKS)
+  ).map(tripKey);
+  const selected =
+    chosenWeeks && chosenWeeks.season === season ? chosenWeeks.keys : upcoming;
+  const trips = seasonTrips.filter((trip) => selected.includes(tripKey(trip)));
+  const labels = trips.map(tripLabel);
+  const rows = trips.length
     ? chartRows(
         trips.map((trip) => ({ key: tripLabel(trip), prices: trip.prices }))
       )
@@ -61,12 +97,23 @@ export default function ResortDetails() {
       )}
 
       {season !== undefined && (
-        <SeasonPicker seasons={seasons} value={season} onChange={setSeason} />
+        <div className="pickers">
+          <SeasonPicker seasons={seasons} value={season} onChange={setSeason} />
+          <WeekPicker
+            weeks={seasonTrips.map((trip) => ({
+              key: tripKey(trip),
+              label: tripLabel(trip),
+            }))}
+            selected={selected}
+            upcoming={upcoming}
+            onChange={(keys) => setWeeks({ season, keys })}
+          />
+        </div>
       )}
 
-      {trips && rows.length > 0 && (
+      {rows.length > 0 && (
         <>
-          <LineChart width={400} height={400} data={rows}>
+          <LineChart width={800} height={400} data={rows}>
             {labels.map((label, index) => (
               <Line
                 key={label}
@@ -80,7 +127,8 @@ export default function ResortDetails() {
             <XAxis dataKey="dateCollected" />
             <YAxis domain={priceDomain(trips)} />
             <Tooltip />
-            <Legend />
+            {/* In week order (it sorts by name by default). */}
+            <Legend itemSorter={(item) => labels.indexOf(String(item.value))} />
           </LineChart>
           <table>
             <tbody>
