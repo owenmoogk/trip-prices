@@ -1,7 +1,17 @@
-
-*.pyc
 node_modules/
-css/
-src/db.sqlite3
-migrations/
+dist/
+*.log
+.DS_Store
+__pycache__/
+*.pyc
+
+.env
+.env.*
+!.env.example
+
+# the database (the only copy of the price history: back it up) and test output
+backend/.data/
 *.sqlite3
+*.sqlite3-shm
+*.sqlite3-wal
+browserbase_test_last.html

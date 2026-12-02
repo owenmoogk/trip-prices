@@ -1,0 +1,38 @@
+{
+  "name": "@trip/backend",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "exports": {
+    "./app": {
+      "types": "./src/app.ts"
+    }
+  },
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsup",
+    "start": "node --enable-source-maps dist/server.js",
+    "scrape": "tsx src/scrape.ts",
+    "db:generate": "drizzle-kit generate",
+    "import-django": "tsx scripts/import-django.ts",
+    "usage": "tsx scripts/usage.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@browserbasehq/sdk": "^2.30.0",
+    "@hono/node-server": "^2.1.11",
+    "@trip/shared": "*",
+    "better-sqlite3": "^12.11.1",
+    "cheerio": "^1.1.2",
+    "dotenv": "^17.2.0",
+    "drizzle-orm": "^0.45.4",
+    "hono": "^4.13.20",
+    "playwright-core": "^1.65.2",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.13",
+    "drizzle-kit": "^0.31.11",
+    "tsup": "^8.5.0"
+  }
+}
