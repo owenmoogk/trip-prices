@@ -112,43 +112,23 @@ export default function ResortDetails() {
       )}
 
       {rows.length > 0 && (
-        <>
-          <LineChart width={800} height={400} data={rows}>
-            {labels.map((label, index) => (
-              <Line
-                key={label}
-                type="monotone"
-                dataKey={label}
-                stroke={colorWheel(index, labels.length)}
-                connectNulls
-              />
-            ))}
-            <CartesianGrid stroke="#ccc" strokeDasharray="5 5" />
-            <XAxis dataKey="dateCollected" />
-            <YAxis domain={priceDomain(trips)} />
-            <Tooltip />
-            {/* In week order (it sorts by name by default). */}
-            <Legend itemSorter={(item) => labels.indexOf(String(item.value))} />
-          </LineChart>
-          <table>
-            <tbody>
-              <tr>
-                <th>Date</th>
-                {labels.map((label) => (
-                  <th key={label}>Price ({label})</th>
-                ))}
-              </tr>
-              {rows.map((row) => (
-                <tr key={row.dateCollected}>
-                  <td>{row.dateCollected}</td>
-                  {labels.map((label) => (
-                    <td key={label}>{row[label]}</td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </>
+        <LineChart width={800} height={400} data={rows}>
+          {labels.map((label, index) => (
+            <Line
+              key={label}
+              type="monotone"
+              dataKey={label}
+              stroke={colorWheel(index, labels.length)}
+              connectNulls
+            />
+          ))}
+          <CartesianGrid stroke="#ccc" strokeDasharray="5 5" />
+          <XAxis dataKey="dateCollected" />
+          <YAxis domain={priceDomain(trips)} />
+          <Tooltip />
+          {/* In week order (it sorts by name by default). */}
+          <Legend itemSorter={(item) => labels.indexOf(String(item.value))} />
+        </LineChart>
       )}
     </div>
   );
