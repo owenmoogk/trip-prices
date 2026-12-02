@@ -37,12 +37,6 @@ export async function withBrowserPage<T>(
   try {
     const context = browser.contexts()[0] ?? (await browser.newContext());
     const page = context.pages()[0] ?? (await context.newPage());
-    // Nothing the grid needs, and each page has many of them.
-    await page.route('**/*', async (route) =>
-      ['image', 'media', 'font'].includes(route.request().resourceType())
-        ? route.abort()
-        : route.continue()
-    );
     return await work(page);
   } finally {
     // Closing the connection ends the Browserbase session (and its billing).
