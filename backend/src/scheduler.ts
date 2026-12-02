@@ -4,7 +4,7 @@
  *
  *   SCRAPE_CRON    scrape every month from this one on, as far as the time budget
  *                  allows (scraper/run.ts). A run is skipped if this month already
- *                  succeeded today, so a second time (e.g. "0 6,7 * * *") is a
+ *                  succeeded today, so a second hour (e.g. 6 and 7) is a
  *                  retry that only costs Browserbase minutes when needed.
  *   SNAPSHOT_CRON  copy the database to DATA_DIR/snapshot/ for the backup
  *                  container. SQLite's backup API gives a consistent copy, which

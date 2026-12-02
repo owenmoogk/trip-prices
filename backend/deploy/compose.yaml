@@ -26,10 +26,11 @@ services:
       DATA_DIR: /data
       # Cron times below, and the day prices are saved under, are in this zone.
       TZ: America/Toronto
-      # The daily scrape (backend/src/scheduler.ts). Each run is one Browserbase session
-      # (at least one browser-minute, 60 a month on the Free plan); the 7:00 run is
-      # skipped when the 6:00 one succeeded, so it only retries a failed day.
-      SCRAPE_CRON: "0 6,7 * * *"
+      # The scrape (backend/src/scheduler.ts), on odd days of the month: one Browserbase
+      # session of up to 4 minutes, so about 15 runs fit the Free plan's 60 minutes a
+      # month. The 7:00 run is skipped when the 6:00 one succeeded, so it only retries a
+      # failed day. (31-day months also run on the 31st and the 1st.)
+      SCRAPE_CRON: "0 6,7 */2 * *"
       # A consistent copy of the database in snapshot/, before the backup at 03:45 UTC
       # (22:45 or 23:45 here).
       SNAPSHOT_CRON: "0 22 * * *"

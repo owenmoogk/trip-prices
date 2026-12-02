@@ -8,7 +8,7 @@ import type { Config } from '../config';
  * Browserbase ends the session by itself after this long, whatever the scraper
  * is doing, so a hung page can't use up the month's browser-minutes.
  */
-const SESSION_LIMIT_SECONDS = 120;
+const SESSION_LIMIT_SECONDS = 240;
 
 /**
  * Runs `work` with a page in one Browserbase cloud browser session, then ends the

@@ -76,15 +76,16 @@ yarn workspace @trip/backend usage    # Browserbase minutes used this month
 
 Each run is one Browserbase session. The grid shows 8 weeks around the searched month, so
 a run loads every month from the current one on, one after another, and stops starting new
-months after 90 seconds (or at the first month with nothing on sale). A month takes about
-5.5 s, so a run lasts about 1m35s at most, and Browserbase ends the session at 2 minutes
-regardless: under 50 of the Free plan's 60 minutes a month. DataDome often challenges a
+months after 200 seconds (or at the first month with nothing on sale). A month takes
+10–13 s, so the ~13 months on sale take about 3 minutes, and Browserbase ends the session at
+4 minutes regardless. The server scrapes every other day, so that's about 15 runs, within
+the Free plan's 60 minutes a month. DataDome often challenges a
 fresh session's first page; Browserbase solves the challenge in the background, so a
 blocked page is retried up to 3 times, 10 s apart, before the run gives up. Tune these in
 `backend/src/scraper/run.ts`. `yarn workspace @trip/backend tsx scripts/diagnose.ts` tests
 whether sessions get through without saving anything. The command exits non-zero when a month is blocked or fails.
 
-On the server the backend scrapes every day on its own (`SCRAPE_CRON`, see Deploy).
+On the server the backend scrapes every other day on its own (`SCRAPE_CRON`, see Deploy).
 
 ## Deploy
 
@@ -94,7 +95,7 @@ https://trips.owenmoogk.com. `backend/deploy/compose.yaml` has two containers:
 
 | Service | What |
 |---|---|
-| `backend` | The image CI builds from `Dockerfile`: the API on `127.0.0.1:8790`, plus its scheduled jobs (`backend/src/scheduler.ts`): the daily scrape (`SCRAPE_CRON`) and a nightly consistent copy of the database to `data/snapshot/` (`SNAPSHOT_CRON`) |
+| `backend` | The image CI builds from `Dockerfile`: the API on `127.0.0.1:8790`, plus its scheduled jobs (`backend/src/scheduler.ts`): the scrape every other day (`SCRAPE_CRON`) and a nightly consistent copy of the database to `data/snapshot/` (`SNAPSHOT_CRON`) |
 | `backup` | Archives `data/snapshot/` to the NAS every night, kept 30 days |
 
 Release with `yarn ver:patch` (or `ver:minor`, `ver:major`). The `v*` tag makes CI deploy the

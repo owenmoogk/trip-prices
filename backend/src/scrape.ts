@@ -1,6 +1,6 @@
 /*
  * Scrapes today's tripcentral.ca prices into the database. The server does this
- * daily on its own (SCRAPE_CRON, see scheduler.ts); this runs it by hand:
+ * every other day on its own (SCRAPE_CRON, see scheduler.ts); this runs it by hand:
  *
  *   yarn scrape                  # every month from this one on, within the time budget
  *   yarn scrape 202702 202703    # specific months (YYYYMM)

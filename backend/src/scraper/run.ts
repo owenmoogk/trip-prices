@@ -8,12 +8,14 @@ import { savePrices } from './save';
 import { parseGrid, searchUrl } from './tripcentral';
 
 /*
- * Browserbase's Free plan has 60 browser-minutes a month, so a daily scrape gets
- * about 2. A month takes about 5.5s, and no month is started after
- * START_CUTOFF_MS, so a run lasts about 1m35s at most in practice. Browserbase
- * ends the session at 2 minutes regardless (see browserbase.ts).
+ * Browserbase's Free plan has 60 browser-minutes a month, and the scrape runs
+ * every other day (SCRAPE_CRON), so a run gets about 4. A month takes 10-13s
+ * (tripcentral builds a 650-830 row grid), so about 13 months on sale take
+ * about 3 minutes. No month is started after START_CUTOFF_MS, and a page gives
+ * up after about 33s, so a run ends by about 3m53s; Browserbase ends the session
+ * at 4 minutes regardless (SESSION_LIMIT_SECONDS in browserbase.ts).
  */
-const START_CUTOFF_MS = 90_000;
+const START_CUTOFF_MS = 200_000;
 const PAGE_TIMEOUT_MS = 15_000;
 /** Never search further ahead than this, even with time left. */
 const MAX_MONTHS = 18;

@@ -5,7 +5,7 @@
  *   yarn workspace @trip/backend tsx scripts/diagnose.ts
  *
  * Each step runs even if an earlier one was blocked. Uses about a minute of
- * Browserbase (the session is capped at 2 minutes).
+ * Browserbase (the session is capped at 4 minutes).
  */
 import type { Page } from 'playwright-core';
 
