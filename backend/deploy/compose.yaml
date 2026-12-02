@@ -30,8 +30,8 @@ services:
       # (at least one browser-minute, 60 a month on the Free plan); the 7:00 run is
       # skipped when the 6:00 one succeeded, so it only retries a failed day.
       SCRAPE_CRON: "0 6,7 * * *"
-      # A consistent copy of the database in snapshot/, before the backup at 03:30 UTC
-      # (22:30 or 23:30 here).
+      # A consistent copy of the database in snapshot/, before the backup at 03:45 UTC
+      # (22:45 or 23:45 here).
       SNAPSHOT_CRON: "0 22 * * *"
     volumes:
       - ./data:/data
@@ -66,7 +66,8 @@ services:
     # The image skips a missing archive folder without failing, so create it first.
     entrypoint: ["sh", "-c", "mkdir -p \"$$BACKUP_ARCHIVE\" && exec backup -foreground"]
     environment:
-      BACKUP_CRON_EXPRESSION: "30 3 * * *"   # UTC
+      # UTC. The other apps on the box back up at 03:30, 03:35 and 03:40.
+      BACKUP_CRON_EXPRESSION: "45 3 * * *"
       BACKUP_FILENAME: trip-prices_%Y-%m-%d_%H-%M-%S.tar.gz
       # Only the snapshot: the live database file can be mid-write.
       BACKUP_SOURCES: /backup/data/snapshot
