@@ -53,7 +53,12 @@ export default function ResortDetails() {
 
   return (
     <div id="resortDetails">
-      {resort && <h1>{resort.name.trim()}</h1>}
+      {resort && (
+        <>
+          <h1>{resort.name.trim()}</h1>
+          <p>{resort.destination}</p>
+        </>
+      )}
 
       {season !== undefined && (
         <SeasonPicker seasons={seasons} value={season} onChange={setSeason} />

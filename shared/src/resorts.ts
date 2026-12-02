@@ -6,7 +6,14 @@ export type IsoDate = string;
 export type Resort = {
   id: number;
   name: string;
+  /** As tripcentral.ca shows it, e.g. "Mayan Riviera, Mexico". */
+  destination: string;
 };
+
+/** "Le Blanc Spa Resort (Cancun, Mexico)": names alone repeat across destinations. */
+export function resortLabel(resort: Resort) {
+  return `${resort.name} (${resort.destination})`;
+}
 
 /** One row of the resorts list: whether the signed-in user favorited it. */
 export type ResortSummary = Resort & { liked: boolean };

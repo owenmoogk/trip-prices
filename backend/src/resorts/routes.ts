@@ -20,7 +20,11 @@ export function resortRoutes(deps: { db: Db; tools: SessionTools }) {
 
   function requireResort(id: number) {
     const resort = db
-      .select({ id: resorts.id, name: resorts.name })
+      .select({
+        id: resorts.id,
+        name: resorts.name,
+        destination: resorts.destination,
+      })
       .from(resorts)
       .where(eq(resorts.id, id))
       .get();
@@ -37,6 +41,7 @@ export function resortRoutes(deps: { db: Db; tools: SessionTools }) {
           .select({
             id: resorts.id,
             name: resorts.name,
+            destination: resorts.destination,
             liked: sql<number>`${favorites.userId} is not null`,
           })
           .from(resorts)
@@ -47,7 +52,7 @@ export function resortRoutes(deps: { db: Db; tools: SessionTools }) {
               eq(favorites.userId, user.id)
             )
           )
-          .orderBy(asc(resorts.name))
+          .orderBy(asc(resorts.destination), asc(resorts.name))
           .all();
         return c.json(
           rows.map((row): ResortSummary => ({ ...row, liked: !!row.liked }))
@@ -103,6 +108,7 @@ export function resortRoutes(deps: { db: Db; tools: SessionTools }) {
           .select({
             id: resorts.id,
             name: resorts.name,
+            destination: resorts.destination,
             season,
             dateCollected: pricePoints.collectedOn,
             price: sql<number>`round(avg(${pricePoints.price}))`,
@@ -116,10 +122,10 @@ export function resortRoutes(deps: { db: Db; tools: SessionTools }) {
           .all();
 
         const byResort = new Map<number, FavoriteResortPrices>();
-        for (const { id, name, ...price } of rows) {
+        for (const { id, name, destination, ...price } of rows) {
           let resort = byResort.get(id);
           if (!resort) {
-            resort = { id, name, prices: [] };
+            resort = { id, name, destination, prices: [] };
             byResort.set(id, resort);
           }
           resort.prices.push(price);

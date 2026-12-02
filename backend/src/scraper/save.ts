@@ -11,25 +11,32 @@ import type { GridResort } from './tripcentral';
  */
 export function savePrices(db: Db, collectedOn: string, resorts: GridResort[]) {
   return db.transaction((tx) => {
-    const names = resorts.map((resort) => resort.name);
-    if (names.length) {
+    const key = (r: { name: string; destination: string }) =>
+      `${r.destination}
+${r.name}`;
+    if (resorts.length) {
       tx.insert(schema.resorts)
-        .values(names.map((name) => ({ name })))
+        .values(resorts.map(({ name, destination }) => ({ name, destination })))
         .onConflictDoNothing()
         .run();
     }
+    const names = resorts.map((resort) => resort.name);
     const ids = new Map(
       tx
-        .select({ id: schema.resorts.id, name: schema.resorts.name })
+        .select({
+          id: schema.resorts.id,
+          name: schema.resorts.name,
+          destination: schema.resorts.destination,
+        })
         .from(schema.resorts)
         .where(inArray(schema.resorts.name, names))
         .all()
-        .map((row) => [row.name, row.id])
+        .map((row) => [key(row), row.id])
     );
 
     let saved = 0;
     for (const resort of resorts) {
-      const resortId = ids.get(resort.name);
+      const resortId = ids.get(key(resort));
       if (resortId === undefined || !resort.prices.length) continue;
       saved += tx
         .insert(schema.pricePoints)

@@ -1,9 +1,11 @@
 # Trip Prices
 
-Tracks the price of a week in Riviera Maya, Mexico. Every day a cloud browser loads
-tripcentral.ca's vacation grid (Toronto → Riviera Maya, 7 nights, all-inclusive,
-2 adults) and saves each resort's price for each departure week. The site shows how
-those prices change over time, and you can star resorts to follow them on the home page.
+Tracks the price of a week in the sun. Every day a cloud browser loads tripcentral.ca's
+vacation grid (about 20 departure cities, about 35 Caribbean and Mexico destinations,
+7 nights, all-inclusive, 2 adults) and saves each resort's price for each of the 8
+departure weeks it shows. The site shows how those prices change over time, and you can
+star resorts to follow them on the home page. Until December 2026 the search was
+Toronto → Riviera Maya only, capped at 100 resorts.
 
 ## How it works
 
@@ -19,8 +21,9 @@ yarn scrape ──▶ Browserbase (cloud Chrome) ──▶ tripcentral.ca vacati
   recorded in the `scrape_runs` table with its Browserbase session id, for the replay
   at `https://www.browserbase.com/sessions/<id>`.
 - **Prices** are saved once per resort, trip week and day, so running the scraper twice in
-  a day is harmless. Resort names are stored as the old scraper did (no rating, no
-  apostrophes) so new prices join the existing history.
+  a day is harmless. A resort is its name plus its destination (some names repeat across
+  destinations). Names are stored as the old scraper did (no rating, no apostrophes) so
+  new prices join the existing history.
 - **Data** is one SQLite file, `backend/.data/trip-prices.sqlite3`: the only copy of the
   price history since 2023. In production it's `~/trip-prices/data/` on the server,
   backed up nightly to the NAS.
@@ -66,14 +69,17 @@ yarn workspace @trip/backend db:generate --name what-changed
 ## Scraping
 
 ```sh
-yarn scrape                  # the coming January's weeks
+yarn scrape                  # every month from this one on, within ~1m40s of Browserbase
 yarn scrape 202702 202703    # other months (YYYYMM)
 yarn workspace @trip/backend usage    # Browserbase minutes used this month
 ```
 
-Each run is one Browserbase session, billed as at least one browser-minute; the Free plan
-has 60 a month, so one run a day fits. The command exits non-zero when a month is blocked
-or fails.
+Each run is one Browserbase session. The grid shows 8 weeks around the searched month, so
+a run loads every month from the current one on, one after another, and stops starting new
+months after 80 seconds (or at the first month with nothing on sale). With the time each
+page takes, a run lasts about 1m40s, and Browserbase ends the session at 2 minutes
+regardless: about 50 of the Free plan's 60 minutes a month. Tune `START_CUTOFF_MS` in
+`backend/src/scraper/run.ts`. The command exits non-zero when a month is blocked or fails.
 
 On the server the backend scrapes every day on its own (`SCRAPE_CRON`, see Deploy).
 

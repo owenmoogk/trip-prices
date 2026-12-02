@@ -13,10 +13,19 @@ import {
  * compare correctly. Timestamps are ISO date-times.
  */
 
-export const resorts = sqliteTable('resorts', {
-  id: integer('id').primaryKey({ autoIncrement: true }),
-  name: text('name').notNull().unique(),
-});
+export const resorts = sqliteTable(
+  'resorts',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    name: text('name').notNull(),
+    /** As tripcentral.ca shows it, e.g. "Mayan Riviera, Mexico". */
+    destination: text('destination').notNull(),
+  },
+  // Some names are used in more than one destination (e.g. Le Blanc Spa Resort).
+  (table) => [
+    unique('resorts_name_destination').on(table.name, table.destination),
+  ]
+);
 
 export const pricePoints = sqliteTable(
   'price_points',

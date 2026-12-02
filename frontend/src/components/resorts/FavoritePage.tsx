@@ -1,4 +1,5 @@
 import type { FavoriteResortPrices } from '@trip/shared';
+import { resortLabel } from '@trip/shared';
 import { useEffect, useState } from 'react';
 import {
   CartesianGrid,
@@ -42,7 +43,7 @@ export default function FavoritePage() {
     prices: resort.prices.filter((p) => p.season === season),
   }));
   const rows = chartRows(
-    resorts.map((r) => ({ key: r.name, prices: r.prices }))
+    resorts.map((r) => ({ key: resortLabel(r), prices: r.prices }))
   );
 
   return (
@@ -56,7 +57,7 @@ export default function FavoritePage() {
           <Line
             key={resort.id}
             type="monotone"
-            dataKey={resort.name}
+            dataKey={resortLabel(resort)}
             stroke={colorWheel(index, resorts.length)}
             dot={false}
             connectNulls

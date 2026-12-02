@@ -2,16 +2,15 @@
  * Scrapes today's tripcentral.ca prices into the database. The server does this
  * daily on its own (SCRAPE_CRON, see scheduler.ts); this runs it by hand:
  *
- *   yarn scrape                  # the coming January
+ *   yarn scrape                  # every month from this one on, within the time budget
  *   yarn scrape 202702 202703    # specific months (YYYYMM)
  *
- * Every run is recorded in scrape_runs. Exits non-zero if a month was blocked
+ * One Browserbase session either way (see scraper/run.ts). Every month is recorded in scrape_runs. Exits non-zero if a month was blocked
  * or failed.
  */
 import { loadConfig } from './config';
 import { openDb } from './db';
-import { scrapeMonth } from './scraper/run';
-import { defaultSearchMonth } from './scraper/tripcentral';
+import { scrapeMonths, upcomingMonths } from './scraper/run';
 
 const config = loadConfig();
 const db = openDb(config.databaseFile);
@@ -23,11 +22,10 @@ for (const month of months) {
     process.exit(1);
   }
 }
-if (!months.length) months.push(defaultSearchMonth());
-
-let allOk = true;
-for (const month of months) {
-  allOk = (await scrapeMonth(config, db, month)) && allOk;
-}
+const allOk = await scrapeMonths(
+  config,
+  db,
+  months.length ? months : upcomingMonths()
+);
 db.$client.close();
 process.exit(allOk ? 0 : 1);

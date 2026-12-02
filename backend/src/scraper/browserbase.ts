@@ -1,18 +1,23 @@
 import Browserbase from '@browserbasehq/sdk';
+import type { Page } from 'playwright-core';
 import { chromium } from 'playwright-core';
 
 import type { Config } from '../config';
 
 /**
- * Loads `url` in a Browserbase cloud browser and returns the page's HTML once
- * `waitForSelector` shows up (or after the timeout, so a block page is still
- * returned). Each session is billed as at least one browser-minute.
+ * Browserbase ends the session by itself after this long, whatever the scraper
+ * is doing, so a hung page can't use up the month's browser-minutes.
  */
-export async function fetchPage(
+const SESSION_LIMIT_SECONDS = 120;
+
+/**
+ * Runs `work` with a page in one Browserbase cloud browser session, then ends the
+ * session. Billed by the session's length (at least one browser-minute).
+ */
+export async function withBrowserPage<T>(
   config: Config,
-  url: string,
-  waitForSelector: string,
-  onSession: (sessionId: string) => void
+  onSession: (sessionId: string) => void,
+  work: (page: Page) => Promise<T>
 ) {
   if (!config.browserbase.apiKey) {
     throw new Error(
@@ -20,24 +25,25 @@ export async function fetchPage(
     );
   }
   const bb = new Browserbase({ apiKey: config.browserbase.apiKey });
-  const session = await bb.sessions.create(
-    config.browserbase.proxies
-      ? {
-          proxies: [{ type: 'browserbase', geolocation: { country: 'CA' } }],
-        }
-      : {}
-  );
+  const session = await bb.sessions.create({
+    api_timeout: SESSION_LIMIT_SECONDS,
+    ...(config.browserbase.proxies && {
+      proxies: [{ type: 'browserbase', geolocation: { country: 'CA' } }],
+    }),
+  });
   onSession(session.id);
 
   const browser = await chromium.connectOverCDP(session.connectUrl);
   try {
     const context = browser.contexts()[0] ?? (await browser.newContext());
     const page = context.pages()[0] ?? (await context.newPage());
-    await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 60_000 });
-    await page
-      .waitForSelector(waitForSelector, { timeout: 45_000 })
-      .catch(() => undefined);
-    return await page.content();
+    // Nothing the grid needs, and each page has many of them.
+    await page.route('**/*', async (route) =>
+      ['image', 'media', 'font'].includes(route.request().resourceType())
+        ? route.abort()
+        : route.continue()
+    );
+    return await work(page);
   } finally {
     // Closing the connection ends the Browserbase session (and its billing).
     await browser.close();

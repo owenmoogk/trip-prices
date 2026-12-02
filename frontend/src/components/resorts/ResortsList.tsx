@@ -26,13 +26,14 @@ function ResortTable({
   onToggle: (resort: ResortSummary) => void;
 }) {
   return (
-    <table style={{ width: '500px' }}>
+    <table style={{ width: '800px' }}>
       <tbody>
         {resorts.map((resort) => (
           <tr key={resort.id}>
             <td>
               <Link to={`/resorts/${String(resort.id)}`}>{resort.name}</Link>
             </td>
+            <td>{resort.destination}</td>
             <td className="favoriteToggle" onClick={() => onToggle(resort)}>
               <StarIcon filled={resort.liked} />
             </td>
