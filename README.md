@@ -76,10 +76,13 @@ yarn workspace @trip/backend usage    # Browserbase minutes used this month
 
 Each run is one Browserbase session. The grid shows 8 weeks around the searched month, so
 a run loads every month from the current one on, one after another, and stops starting new
-months after 80 seconds (or at the first month with nothing on sale). With the time each
-page takes, a run lasts about 1m40s, and Browserbase ends the session at 2 minutes
-regardless: about 50 of the Free plan's 60 minutes a month. Tune `START_CUTOFF_MS` in
-`backend/src/scraper/run.ts`. The command exits non-zero when a month is blocked or fails.
+months after 90 seconds (or at the first month with nothing on sale). A month takes about
+5.5 s, so a run lasts about 1m35s at most, and Browserbase ends the session at 2 minutes
+regardless: under 50 of the Free plan's 60 minutes a month. DataDome often challenges a
+fresh session's first page; Browserbase solves the challenge in the background, so a
+blocked page is retried up to 3 times, 10 s apart, before the run gives up. Tune these in
+`backend/src/scraper/run.ts`. `yarn workspace @trip/backend tsx scripts/diagnose.ts` tests
+whether sessions get through without saving anything. The command exits non-zero when a month is blocked or fails.
 
 On the server the backend scrapes every day on its own (`SCRAPE_CRON`, see Deploy).
 

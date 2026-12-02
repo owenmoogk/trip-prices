@@ -9,14 +9,21 @@ import { parseGrid, searchUrl } from './tripcentral';
 
 /*
  * Browserbase's Free plan has 60 browser-minutes a month, so a daily scrape gets
- * about 2. No month is started after START_CUTOFF_MS, and a page gives up after
- * PAGE_TIMEOUT_MS at each step, so a session lasts at most about 1m50s (and
- * Browserbase ends it at 2 minutes regardless; see browserbase.ts).
+ * about 2. A month takes about 5.5s, and no month is started after
+ * START_CUTOFF_MS, so a run lasts about 1m35s at most in practice. Browserbase
+ * ends the session at 2 minutes regardless (see browserbase.ts).
  */
-const START_CUTOFF_MS = 80_000;
+const START_CUTOFF_MS = 90_000;
 const PAGE_TIMEOUT_MS = 15_000;
 /** Never search further ahead than this, even with time left. */
 const MAX_MONTHS = 18;
+/*
+ * DataDome often challenges a fresh session's first request. Browserbase solves
+ * the challenge in the background (its default captcha solving), after which the
+ * same session gets through, so a blocked page is retried after a pause.
+ */
+const BLOCKED_RETRIES = 3;
+const BLOCKED_PAUSE_MS = 10_000;
 
 /** Today in the local time zone (TZ), as an ISO date. */
 export function today() {
@@ -40,10 +47,12 @@ async function loadGrid(page: Page, searchMonth: string) {
       timeout: PAGE_TIMEOUT_MS,
     })
     .catch(() => undefined);
-  await page.goto(searchUrl(searchMonth), {
+  const response = await page.goto(searchUrl(searchMonth), {
     waitUntil: 'domcontentloaded',
     timeout: PAGE_TIMEOUT_MS,
   });
+  // DataDome's challenge page is a 403: no grid is coming, so don't wait for one.
+  if (response?.status() === 403) return page.content();
   await grid;
   // A month with nothing on sale has no rows, so don't wait long for one.
   await page
@@ -55,7 +64,7 @@ async function loadGrid(page: Page, searchMonth: string) {
 /**
  * Scrapes `months` (YYYYMM, in order) in one Browserbase session until the time
  * budget runs out, a month has nothing on sale (later ones won't either), or
- * DataDome blocks the browser. Each month is a row in scrape_runs. Returns
+ * DataDome keeps blocking the browser after retries. Each month is a row in scrape_runs. Returns
  * whether every month it tried succeeded.
  */
 export async function scrapeMonths(config: Config, db: Db, months: string[]) {
@@ -105,13 +114,26 @@ export async function scrapeMonths(config: Config, db: Db, months: string[]) {
           }
           const startedAt = new Date().toISOString();
           try {
-            const grid = parseGrid(await loadGrid(page, month), month);
+            let grid = parseGrid(await loadGrid(page, month), month);
+            for (
+              let retry = 1;
+              grid.status === 'blocked' && retry <= BLOCKED_RETRIES;
+              retry++
+            ) {
+              if (Date.now() - start + BLOCKED_PAUSE_MS > START_CUTOFF_MS)
+                break;
+              console.log(
+                `scrape ${month}: challenged by DataDome, retry ${String(retry)} in ${String(BLOCKED_PAUSE_MS / 1000)}s`
+              );
+              await page.waitForTimeout(BLOCKED_PAUSE_MS);
+              grid = parseGrid(await loadGrid(page, month), month);
+            }
             if (grid.status === 'blocked') {
               record(
                 month,
                 startedAt,
                 'blocked',
-                'DataDome blocked the browser. Try BROWSERBASE_PROXIES=true (paid plan).'
+                `DataDome still blocking after ${String(BLOCKED_RETRIES)} retries. Try BROWSERBASE_PROXIES=true (paid plan).`
               );
               return;
             }
