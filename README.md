@@ -1,12 +1,12 @@
 # Trip Prices
 
 Tracks the price of a week in the sun. Every day a cloud browser loads tripcentral.ca's
-vacation grid (about 20 departure cities, about 35 Caribbean and Mexico destinations,
-7 nights, all-inclusive, 2 adults) and saves each resort's price for each of the 8
-departure weeks it shows. Star resorts and the home page compares their current price for
-every upcoming week; each resort's page shows the same chart for that resort, and how a
-week's price has moved since it went on sale. Until December 2026 the search was
-Toronto → Riviera Maya only, capped at 100 resorts.
+vacation grid (from Toronto to about 35 Caribbean and Mexico destinations and cruises,
+7 nights, all-inclusive, any star rating, 2 adults) and saves each resort's price for each
+of the 8 departure weeks it shows. Star resorts and the home page compares their current price for every upcoming
+week; each resort's page shows the same chart for that resort, and how a week's price has
+moved since it went on sale. Until December 2026 the search was Toronto → Riviera Maya
+only, capped at 100 resorts.
 
 ## How it works
 
