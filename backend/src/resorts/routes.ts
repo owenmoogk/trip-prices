@@ -126,67 +126,74 @@ export function resortRoutes(deps: { db: Db; tools: SessionTools }) {
         );
       })
 
-      /** The resort, and whether the signed-in user (if any) favorited it. */
-      .get('/resorts/:id', tools.optional, param(resortIdSchema), (c) => {
+      /** The resort, and whether the signed-in user favorited it. */
+      .get('/resorts/:id', tools.required, param(resortIdSchema), (c) => {
         const resort = requireResort(c.req.valid('param').id);
-        const user = c.get('user');
-        const liked =
-          !!user &&
-          !!db
-            .select({ id: favorites.resortId })
-            .from(favorites)
-            .where(
-              and(
-                eq(favorites.userId, user.id),
-                eq(favorites.resortId, resort.id)
-              )
+        const liked = !!db
+          .select({ id: favorites.resortId })
+          .from(favorites)
+          .where(
+            and(
+              eq(favorites.userId, c.get('user').id),
+              eq(favorites.resortId, resort.id)
             )
-            .get();
+          )
+          .get();
         return c.json<ResortSummary>({ ...resort, liked });
       })
 
       /** Prices grouped by trip window, each in the order they were collected. */
-      .get('/resorts/:id/prices', param(resortIdSchema), (c) => {
-        const { id } = requireResort(c.req.valid('param').id);
-        const rows = db
-          .select({
-            startDate: pricePoints.tripStart,
-            endDate: pricePoints.tripEnd,
-            dateCollected: pricePoints.collectedOn,
-            price: pricePoints.price,
-          })
-          .from(pricePoints)
-          .where(eq(pricePoints.resortId, id))
-          .orderBy(
-            asc(pricePoints.tripStart),
-            asc(pricePoints.tripEnd),
-            asc(pricePoints.collectedOn)
-          )
-          .all();
+      .get(
+        '/resorts/:id/prices',
+        tools.required,
+        param(resortIdSchema),
+        (c) => {
+          const { id } = requireResort(c.req.valid('param').id);
+          const rows = db
+            .select({
+              startDate: pricePoints.tripStart,
+              endDate: pricePoints.tripEnd,
+              dateCollected: pricePoints.collectedOn,
+              price: pricePoints.price,
+            })
+            .from(pricePoints)
+            .where(eq(pricePoints.resortId, id))
+            .orderBy(
+              asc(pricePoints.tripStart),
+              asc(pricePoints.tripEnd),
+              asc(pricePoints.collectedOn)
+            )
+            .all();
 
-        const trips = new Map<string, TripPrices>();
-        for (const { startDate, endDate, dateCollected, price } of rows) {
-          const key = `${startDate}/${endDate}`;
-          let trip = trips.get(key);
-          if (!trip) {
-            trip = { startDate, endDate, prices: [] };
-            trips.set(key, trip);
+          const trips = new Map<string, TripPrices>();
+          for (const { startDate, endDate, dateCollected, price } of rows) {
+            const key = `${startDate}/${endDate}`;
+            let trip = trips.get(key);
+            if (!trip) {
+              trip = { startDate, endDate, prices: [] };
+              trips.set(key, trip);
+            }
+            trip.prices.push({ dateCollected, price });
           }
-          trip.prices.push({ dateCollected, price });
+          return c.json([...trips.values()]);
         }
-        return c.json([...trips.values()]);
-      })
+      )
 
       /** The resort's upcoming weeks, each at its latest price. */
-      .get('/resorts/:id/upcoming', param(resortIdSchema), (c) => {
-        const resort = requireResort(c.req.valid('param').id);
-        return c.json<UpcomingPrices>(
-          upcomingPrices(eq(resorts.id, resort.id))[0] ?? {
-            ...resort,
-            trips: [],
-          }
-        );
-      })
+      .get(
+        '/resorts/:id/upcoming',
+        tools.required,
+        param(resortIdSchema),
+        (c) => {
+          const resort = requireResort(c.req.valid('param').id);
+          return c.json<UpcomingPrices>(
+            upcomingPrices(eq(resorts.id, resort.id))[0] ?? {
+              ...resort,
+              trips: [],
+            }
+          );
+        }
+      )
 
       /** The signed-in user's favorites' upcoming weeks, each at its latest price. */
       .get('/favorites', tools.required, (c) => {
