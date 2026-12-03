@@ -30,30 +30,16 @@ export type TripPrices = {
   prices: PricePoint[];
 };
 
-/**
- * A favorited resort's price on each collection day, averaged over the trip
- * windows of one season.
- */
-export type FavoriteResortPrices = Resort & {
-  prices: (PricePoint & { season: number })[];
+/** A trip week that hasn't departed, at the last price collected for it. */
+export type UpcomingTrip = {
+  startDate: IsoDate;
+  endDate: IsoDate;
+  price: number;
+  dateCollected: IsoDate;
 };
 
-/**
- * Trips are grouped into winter seasons, named by the year they start in: a
- * trip departing between July 2026 and June 2027 is in season 2026 ("2026–27").
- */
-export const SEASON_START_MONTH = 7;
-
-export function seasonOf(tripStart: IsoDate) {
-  const year = parseInt(tripStart.slice(0, 4), 10);
-  const month = parseInt(tripStart.slice(5, 7), 10);
-  return month >= SEASON_START_MONTH ? year : year - 1;
-}
-
-/** 2026 → "2026–27". */
-export function seasonLabel(season: number) {
-  return `${String(season)}–${String(season + 1).slice(2)}`;
-}
+/** A resort's upcoming trip weeks, in departure order. */
+export type UpcomingPrices = Resort & { trips: UpcomingTrip[] };
 
 export const resortIdSchema = z.object({
   id: z.coerce.number().int().positive(),

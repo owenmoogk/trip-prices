@@ -10,7 +10,7 @@ import { startScheduler } from './scheduler';
 const config = loadConfig();
 // trip-prices.sqlite3 on this server is the only live copy; the scheduler
 // snapshots it nightly for the backup container (see backend/deploy/compose.yaml).
-const db = openDb(config.databaseFile);
+const db = openDb(config.databaseFile, config.preMigrationBackupDir);
 const sessions = sessionStore(db);
 sessions.deleteExpired();
 const tools = createSessionTools(config, sessions);

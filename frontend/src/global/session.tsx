@@ -1,4 +1,4 @@
-import type { Credentials, Me } from '@trip/shared';
+import type { Me } from '@trip/shared';
 import type { ReactNode } from 'react';
 import {
   createContext,
@@ -18,8 +18,6 @@ type SessionState =
 type SessionContextValue = {
   session: SessionState;
   me?: Me;
-  login: (credentials: Credentials) => Promise<void>;
-  signup: (credentials: Credentials) => Promise<void>;
   logout: () => Promise<void>;
 };
 
@@ -46,14 +44,6 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const login = useCallback(async (credentials: Credentials) => {
-    setSession({ status: 'signedIn', me: await auth.login(credentials) });
-  }, []);
-
-  const signup = useCallback(async (credentials: Credentials) => {
-    setSession({ status: 'signedIn', me: await auth.signup(credentials) });
-  }, []);
-
   const logout = useCallback(async () => {
     await auth.logout();
     setSession({ status: 'anonymous' });
@@ -62,7 +52,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const me = session.status === 'signedIn' ? session.me : undefined;
 
   return (
-    <SessionContext.Provider value={{ session, me, login, signup, logout }}>
+    <SessionContext.Provider value={{ session, me, logout }}>
       {children}
     </SessionContext.Provider>
   );

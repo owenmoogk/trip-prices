@@ -14,6 +14,7 @@
     "dev": "concurrently -n backend,frontend -c blue,magenta \"yarn workspace @trip/backend dev\" \"yarn workspace @trip/frontend start\"",
     "build": "yarn workspace @trip/backend build && yarn workspace @trip/frontend build",
     "scrape": "yarn workspace @trip/backend scrape",
+    "db:pull": "yarn workspace @trip/backend db:pull",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "typecheck": "yarn workspace @trip/shared typecheck && yarn workspace @trip/backend typecheck && yarn workspace @trip/frontend typecheck",

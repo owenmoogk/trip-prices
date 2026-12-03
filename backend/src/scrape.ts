@@ -13,7 +13,7 @@ import { openDb } from './db';
 import { scrapeMonths, upcomingMonths } from './scraper/run';
 
 const config = loadConfig();
-const db = openDb(config.databaseFile);
+const db = openDb(config.databaseFile, config.preMigrationBackupDir);
 
 const months = process.argv.slice(2);
 for (const month of months) {

@@ -1,16 +1,24 @@
-import { Link } from 'react-router-dom';
+import { Button, Stack, Text, Title } from '@mantine/core';
+import { FaGithub } from 'react-icons/fa';
+
+import { loginUrl } from '@api/auth';
 
 export default function WelcomePage() {
   return (
-    <div id="welcomePage">
-      <h1>Welcome to TripPlanner</h1>
-      <Link to="/login">
-        <button type="button">Log In</button>
-      </Link>
-      <br />
-      <Link to="/signup">
-        <button type="button">Sign Up</button>
-      </Link>
-    </div>
+    <Stack align="center" gap="md" py={80}>
+      <Title order={1}>Trip Prices</Title>
+      <Text c="dimmed" ta="center" maw={480}>
+        Tracks the price of a week in the sun at every resort tripcentral.ca
+        lists. Star the resorts you like to compare their upcoming weeks.
+      </Text>
+      <Button
+        component="a"
+        href={loginUrl()}
+        size="md"
+        leftSection={<FaGithub />}
+      >
+        Sign in with GitHub
+      </Button>
+    </Stack>
   );
 }

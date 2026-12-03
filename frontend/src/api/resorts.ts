@@ -16,7 +16,13 @@ export async function getResortPrices(id: string) {
   );
 }
 
-export async function getFavoritePrices() {
+export async function getResortUpcoming(id: string) {
+  return parseResponse(
+    client.api.resorts[':id'].upcoming.$get({ param: { id } })
+  );
+}
+
+export async function getFavoritesUpcoming() {
   return parseResponse(client.api.favorites.$get());
 }
 

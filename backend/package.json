@@ -15,7 +15,8 @@
     "scrape": "tsx src/scrape.ts",
     "db:generate": "drizzle-kit generate",
     "usage": "tsx scripts/usage.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "db:pull": "tsx scripts/pull-db.ts"
   },
   "dependencies": {
     "@browserbasehq/sdk": "^2.30.0",

@@ -11,7 +11,7 @@ services:
     network_mode: host
     # Run as the owner of ./data so files it writes stay editable on the host.
     user: "${APP_UID:-1000}:${APP_GID:-1000}"
-    # BROWSERBASE_API_KEY, written by each deploy from the repo's GitHub secrets
+    # BROWSERBASE_API_KEY and GITHUB_APP_CLIENT_SECRET, written by each deploy from the repo's GitHub secrets
     # (see the deploy-backend job in ci.yml).
     env_file:
       - path: ./secrets.env
@@ -21,8 +21,12 @@ services:
       HOST: 127.0.0.1
       PUBLIC_URL: https://trips.owenmoogk.com
       FRONTEND_URL: https://owenmoogk.com/trip-prices/
+      # The GitHub App people sign in with (see the README); its client secret is
+      # in secrets.env.
+      GITHUB_APP_CLIENT_ID: Ov23licsvIYvTtWT3F1y
       # State the server writes: trip-prices.sqlite3 (every price since 2023, users and
-      # favorites; the only live copy) and snapshot/ (backed up by the service below).
+      # favorites; the only live copy) and snapshot/ (the nightly copy, plus
+      # pre-migration/: a copy from before each migration; both backed up below).
       DATA_DIR: /data
       # Cron times below, and the day prices are saved under, are in this zone.
       TZ: America/Toronto

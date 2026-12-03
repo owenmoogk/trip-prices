@@ -3,8 +3,9 @@
 Tracks the price of a week in the sun. Every day a cloud browser loads tripcentral.ca's
 vacation grid (about 20 departure cities, about 35 Caribbean and Mexico destinations,
 7 nights, all-inclusive, 2 adults) and saves each resort's price for each of the 8
-departure weeks it shows. The site shows how those prices change over time, and you can
-star resorts to follow them on the home page. Until December 2026 the search was
+departure weeks it shows. Star resorts and the home page compares their current price for
+every upcoming week; each resort's page shows the same chart for that resort, and how a
+week's price has moved since it went on sale. Until December 2026 the search was
 Toronto → Riviera Maya only, capped at 100 resorts.
 
 ## How it works
@@ -27,8 +28,9 @@ yarn scrape ──▶ Browserbase (cloud Chrome) ──▶ tripcentral.ca vacati
 - **Data** is one SQLite file, `backend/.data/trip-prices.sqlite3`: the only copy of the
   price history since 2023. In production it's `~/trip-prices/data/` on the server,
   backed up nightly to the NAS.
-- **Accounts** are username and password. Passwords use Django's hash format, so accounts
-  from the old Django app keep their passwords.
+- **Accounts** are GitHub accounts, signed in through a GitHub App the same way as
+  the-compiler. GitHub's token is only used to read who signed in, then revoked; the app
+  keeps its own session cookie. (Username/password accounts were deleted in December 2026.)
 
 ## Layout
 
@@ -38,7 +40,7 @@ Yarn workspaces:
 |---|---|
 | `shared/` | `@trip/shared`: API request/response types and schemas |
 | `backend/` | Hono API + Drizzle (SQLite) + the scraper, bundled by tsup into `backend/dist/` |
-| `frontend/` | Vite + React 19 + Recharts; built into `frontend/dist`, deployed to GitHub Pages |
+| `frontend/` | Vite + React 19 + Mantine and Mantine Charts; built into `frontend/dist`, deployed to GitHub Pages |
 | `legacy-data/` | The CSVs the first prices were imported from (already in the database) |
 | `db-backup/` | Copies of the database (git-ignored) |
 | `Dockerfile`, `backend/deploy/` | The backend image, its compose file and the deploy script |
@@ -50,6 +52,9 @@ yarn install
 cp backend/.env.example backend/.env    # then add BROWSERBASE_API_KEY for scraping
 yarn dev                                 # backend :8790 + frontend http://localhost:3000/trip-prices/
 ```
+
+The example `.env` has `DEV_LOGIN=true`: "Sign in" logs you in as a fake local user, without
+GitHub.
 
 ```sh
 yarn lint        # eslint + prettier, all workspaces
@@ -65,6 +70,24 @@ the backend applies pending migrations when it starts:
 ```sh
 yarn workspace @trip/backend db:generate --name what-changed
 ```
+
+Before applying any migration, the backend copies the database to
+`DATA_DIR/snapshot/pre-migration/<time>_before_<migrations>.sqlite3` (the newest 10 are
+kept). On the server that's `~/trip-prices/data/snapshot/pre-migration/`, and the nightly
+archive takes them to the NAS too. To undo a migration, stop the app and copy that file
+back over `data/trip-prices.sqlite3` (deleting any `-wal` and `-shm` next to it), then
+deploy the previous release.
+
+To test against real data, replace the local database with the newest nightly backup
+from the NAS (over `ssh austin`; stop `yarn dev` first):
+
+```sh
+yarn db:pull
+```
+
+It overwrites the local database without asking: the scraper only runs on the server, so
+nothing local needs keeping. The backup is from the last nightly run, so it can be up to a
+day behind the server.
 
 ## Scraping
 
@@ -116,7 +139,17 @@ The server, Cloudflare and the repo's GitHub settings need setting up once first
 
 ## One-time setup
 
-### 1. Server (same box and pattern as the-compiler)
+### 1. GitHub App
+GitHub → Settings → Developer settings → GitHub Apps → New:
+- **Callback URL:** `https://trips.owenmoogk.com/auth/callback`
+- **Webhook:** off
+- **Permissions:** none. It is only used to sign in.
+
+Generate a client secret. Put the client ID in `GITHUB_APP_CLIENT_ID` in
+`backend/deploy/compose.yaml` and the secret in this repo's `APP_CLIENT_SECRET` secret
+(secret names can't start with `GITHUB_`). The backend won't start without both.
+
+### 2. Server (same box and pattern as the-compiler)
 The backend runs in Docker from `~/trip-prices`:
 ```
 ~/trip-prices/
@@ -145,15 +178,15 @@ so it can't share the other apps' keys:
 command="/home/USER/trip-prices/deploy.sh",no-port-forwarding,no-agent-forwarding,no-X11-forwarding,no-pty ssh-ed25519 AAAA... trip-prices-deploy
 ```
 
-### 2. Cloudflare
+### 3. Cloudflare
 In the existing tunnel, add a public hostname `trips.owenmoogk.com` → `http://localhost:8790`.
 SSH for deploys reuses the existing SSH hostname and Access service token.
 
-### 3. This repo's settings
+### 4. This repo's settings
 - **Pages:** Source = *GitHub Actions*.
 - **Secrets:** `DEPLOY_SSH_KEY` (the new key's private half), `DEPLOY_KNOWN_HOSTS`,
-  `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET` (the same values as the other apps), and
-  `BROWSERBASE_API_KEY`. GitHub never shows a secret again, so keep your own copy.
+  `CF_ACCESS_CLIENT_ID`, `CF_ACCESS_CLIENT_SECRET` (the same values as the other apps),
+  `BROWSERBASE_API_KEY` and `APP_CLIENT_SECRET` (the GitHub App's client secret). GitHub never shows a secret again, so keep your own copy.
 - **Variables:** `DEPLOY_HOST`, `DEPLOY_USER`
 
 ## History

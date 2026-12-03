@@ -1,6 +1,7 @@
 import type { Page } from 'playwright-core';
 
 import type { Config } from '../config';
+import { today } from '../dates';
 import type { Db } from '../db';
 import { schema } from '../db';
 import { withBrowserPage } from './browserbase';
@@ -26,13 +27,6 @@ const MAX_MONTHS = 18;
  */
 const BLOCKED_RETRIES = 3;
 const BLOCKED_PAUSE_MS = 10_000;
-
-/** Today in the local time zone (TZ), as an ISO date. */
-export function today() {
-  const now = new Date();
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${String(now.getFullYear())}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-}
 
 /** This month and the ones after it, as "YYYYMM". */
 export function upcomingMonths(count = MAX_MONTHS, from = new Date()) {

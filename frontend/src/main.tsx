@@ -1,17 +1,31 @@
+import { MantineProvider } from '@mantine/core';
+import '@mantine/core/styles.css';
+import '@mantine/charts/styles.css';
+import { Notifications } from '@mantine/notifications';
+import '@mantine/notifications/styles.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter as Router } from 'react-router-dom';
 
 import App from './App';
+import { mantineCssVariableResolver } from './cssVariableResolver';
 import { SessionProvider } from './global/session';
 import './main.css';
+import { mantineTheme } from './theme';
 
-createRoot(document.getElementById('app') as HTMLElement).render(
+createRoot(document.getElementById('root') as HTMLElement).render(
   <StrictMode>
     <Router basename={import.meta.env.BASE_URL.replace(/\/$/, '')}>
-      <SessionProvider>
-        <App />
-      </SessionProvider>
+      <MantineProvider
+        defaultColorScheme="light"
+        theme={mantineTheme}
+        cssVariablesResolver={mantineCssVariableResolver}
+      >
+        <Notifications position="bottom-right" />
+        <SessionProvider>
+          <App />
+        </SessionProvider>
+      </MantineProvider>
     </Router>
   </StrictMode>
 );

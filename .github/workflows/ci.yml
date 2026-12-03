@@ -193,11 +193,12 @@ jobs:
           TUNNEL_SERVICE_TOKEN_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
           # The backend's secrets, written to ~/trip-prices/secrets.env by each deploy.
           BROWSERBASE_API_KEY: ${{ secrets.BROWSERBASE_API_KEY }}
+          GITHUB_APP_CLIENT_SECRET: ${{ secrets.APP_CLIENT_SECRET }}
         run: |
           umask 077
           mkdir bundle
           cp backend/deploy/compose.yaml bundle/
-          for key in BROWSERBASE_API_KEY; do
+          for key in BROWSERBASE_API_KEY GITHUB_APP_CLIENT_SECRET; do
             value=$(printenv "$key" || true)
             [ -n "$value" ] || { echo "::error::Secret for $key is not set" >&2; exit 1; }
             printf '%s=%s\n' "$key" "$value"

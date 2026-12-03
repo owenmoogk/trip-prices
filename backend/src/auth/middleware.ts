@@ -55,7 +55,7 @@ export function createSessionTools(config: Config, sessions: SessionStore) {
     const user = load(c);
     if (!user) {
       clearCookie(c);
-      return c.json({ error: 'Log in first' }, 401);
+      return c.json({ error: 'Sign in first' }, 401);
     }
     c.set('user', user);
     await next();

@@ -27,7 +27,7 @@ export function createApp(deps: {
       .use(cors({ origin: config.frontendOrigin, credentials: true }))
       // Rejects form posts from other sites (they'd carry the cookie too).
       .use(csrf({ origin: config.frontendOrigin }))
-      .route('/auth', authRoutes({ db, sessions, tools }))
+      .route('/auth', authRoutes({ config, db, sessions, tools }))
       .route('/api', resortRoutes({ db, tools }))
       .notFound((c) => c.json({ error: 'Not found' }, 404))
       .onError(errorHandler)

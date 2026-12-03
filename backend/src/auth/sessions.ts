@@ -6,7 +6,13 @@ import { schema } from '../db';
 
 export const SESSION_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000;
 
-export type SessionUser = { sessionId: string; id: number; username: string };
+export type SessionUser = {
+  sessionId: string;
+  id: number;
+  login: string;
+  name: string | null;
+  avatarUrl: string;
+};
 
 export function sessionStore(db: Db) {
   return {
@@ -23,7 +29,12 @@ export function sessionStore(db: Db) {
     get(id: string | undefined): SessionUser | undefined {
       if (!id) return undefined;
       const row = db
-        .select({ id: schema.users.id, username: schema.users.username })
+        .select({
+          id: schema.users.id,
+          login: schema.users.login,
+          name: schema.users.name,
+          avatarUrl: schema.users.avatarUrl,
+        })
         .from(schema.sessions)
         .innerJoin(schema.users, eq(schema.users.id, schema.sessions.userId))
         .where(

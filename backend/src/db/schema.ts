@@ -52,11 +52,15 @@ export const pricePoints = sqliteTable(
   ]
 );
 
+/** People who signed in with GitHub. */
 export const users = sqliteTable('users', {
   id: integer('id').primaryKey({ autoIncrement: true }),
-  username: text('username').notNull().unique(),
-  /** Django's format: pbkdf2_sha256$iterations$salt$hash (see auth/passwords.ts). */
-  passwordHash: text('password_hash').notNull(),
+  /** GitHub's numeric user id: stays the same when they rename their account. */
+  githubId: integer('github_id').notNull().unique(),
+  /** Their GitHub username, as of their last sign-in. */
+  login: text('login').notNull(),
+  name: text('name'),
+  avatarUrl: text('avatar_url').notNull(),
   createdAt: text('created_at').notNull(),
   lastLoginAt: text('last_login_at'),
 });
